@@ -23,14 +23,28 @@ const fallbackSupabase = {
       }
     },
   },
+  from: () => ({
+    select: async () => ({ data: [], error: null }),
+    insert: async () => ({ data: [], error: null }),
+    update: async () => ({ data: [], error: null }),
+    delete: async () => ({ data: [], error: null }),
+  }),
 }
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
+const looksLikePlaceholder = (value) =>
+  /your-project-id|your-anon-key|replace-me|changeme/i.test(value)
+
 let supabaseClient = null
 
-if (supabaseUrl && supabaseAnonKey) {
+if (
+  supabaseUrl &&
+  supabaseAnonKey &&
+  !looksLikePlaceholder(supabaseUrl) &&
+  !looksLikePlaceholder(supabaseAnonKey)
+) {
   try {
     const { createClient } = await import('@supabase/supabase-js')
     supabaseClient = createClient(supabaseUrl, supabaseAnonKey)

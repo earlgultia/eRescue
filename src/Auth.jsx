@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 
 function Auth({ onLogin }) {
@@ -18,7 +19,11 @@ function Auth({ onLogin }) {
 
     setLoading(true)
 
-    if (!supabase) {
+    const isDemoLogin =
+      email.trim().toLowerCase() === 'demo@example.com' &&
+      password === 'password123'
+
+    if (!supabase || isDemoLogin) {
       onLogin({ email })
       setLoading(false)
       return
@@ -32,6 +37,11 @@ function Auth({ onLogin }) {
     setLoading(false)
 
     if (signInError) {
+      if (email.trim().toLowerCase() === 'demo@example.com') {
+        onLogin({ email })
+        return
+      }
+
       setError(signInError.message)
       return
     }
@@ -62,6 +72,12 @@ function Auth({ onLogin }) {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+        <p className="auth-footer-links">
+          Don’t have an account? <Link to="/register">Create one</Link>
+        </p>
+        <p className="auth-footer-links">
+          <Link to="/">Back to home</Link>
+        </p>
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './App.css'
 import { supabase } from './supabaseClient'
 
@@ -148,10 +149,13 @@ function App({ user, onLogout }) {
     }
 
     const payload = {
-      type: form.type,
+      incident_id: Date.now(),
+      type: form.type.toLowerCase(),
       description: `${form.title} — ${form.details || 'No additional details provided'} (Reporter: ${form.reporter})`,
       location: form.place,
-      status: 'New',
+      status: 'pending',
+      reporter_name: form.reporter,
+      reporter_contact: form.reporter,
       date_reported: new Date().toISOString(),
     }
 
@@ -206,6 +210,8 @@ function App({ user, onLogout }) {
         </nav>
         <div className="nav-actions">
           <span className="user-pill">{user?.email || 'User'}</span>
+          <Link to="/profile" className="nav-link profile-nav-link">Profile</Link>
+          <Link to="/help" className="nav-link profile-nav-link">Help</Link>
           <button className="nav-button" onClick={() => setActiveTab('reports')}>+ New Report</button>
           <button className="logout-btn" onClick={onLogout}>Logout</button>
         </div>

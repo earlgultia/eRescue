@@ -1,20 +1,26 @@
 import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import App from './App'
+import About from './About'
 import Auth from './Auth'
+import Help from './Help'
+import Landing from './Landing'
+import Profile from './Profile'
+import Register from './Register'
 import { supabase } from './supabaseClient'
 
 function AppRoutes() {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let isMounted = true
 
+    const cleanup = () => {
+      isMounted = false
+    }
+
     if (!supabase) {
-      setLoading(false)
-      return () => {
-        isMounted = false
-      }
+      return cleanup
     }
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -23,44 +29,68 @@ function AppRoutes() {
       }
     })
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (isMounted) {
-        setUser(data.session?.user ?? null)
-        setLoading(false)
-      }
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (isMounted) {
+          setUser(data.session?.user ?? null)
+        }
+      })
+      .catch((error) => {
+        console.warn('Unable to load session, continuing in demo mode.', error)
+      })
 
     return () => {
-      isMounted = false
-      authListener.subscription.unsubscribe()
+      cleanup()
+      authListener?.subscription?.unsubscribe?.()
     }
   }, [])
 
-  if (loading) {
+  if (!user) {
     return (
-      <div className="auth-screen">
-        <div className="auth-card">
-          <p className="nav-tag">Loading</p>
-          <h2>Please wait...</h2>
-        </div>
-      </div>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/login" element={<Auth onLogin={setUser} />} />
+        <Route path="/register" element={<Register onLogin={setUser} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     )
   }
 
-  if (!user) {
-    return <Auth onLogin={setUser} />
-  }
-
   return (
-    <App
-      user={user}
-      onLogout={async () => {
-        if (supabase) {
-          await supabase.auth.signOut()
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <App
+            user={user}
+            onLogout={async () => {
+              if (supabase) {
+                await supabase.auth.signOut()
+              }
+              setUser(null)
+            }}
+          />
         }
-        setUser(null)
-      }}
-    />
+      />
+      <Route
+        path="/profile"
+        element={
+          <Profile
+            user={user}
+            onLogout={async () => {
+              if (supabase) {
+                await supabase.auth.signOut()
+              }
+              setUser(null)
+            }}
+          />
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 
